@@ -7,6 +7,7 @@ from typing import Any
 import librosa
 import numpy as np
 import onnxruntime as ort
+from huggingface_hub import hf_hub_download
 
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -14,16 +15,32 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 MODEL_PATH = BASE_DIR / "model_int8.onnx"
 VOCAB_PATH = BASE_DIR / "vocab.json"
 
+MODEL_REPO_ID = "AhmedHabashi/islami-quran-onnx"
+MODEL_FILENAME = "model_int8.onnx"
+
 SAMPLE_RATE = 16000
 
 
 class QuranModelService:
     def __init__(self) -> None:
-        if not MODEL_PATH.exists():
-            raise FileNotFoundError(f"Model not found: {MODEL_PATH}")
-
         if not VOCAB_PATH.exists():
             raise FileNotFoundError(f"Vocabulary not found: {VOCAB_PATH}")
+
+        # Use the local model if it exists.
+        # Otherwise, download it from Hugging Face.
+        if MODEL_PATH.exists():
+            model_file_path = MODEL_PATH
+        else:
+            print("Downloading Quran AI model from Hugging Face...")
+
+            model_file_path = Path(
+                hf_hub_download(
+                    repo_id=MODEL_REPO_ID,
+                    filename=MODEL_FILENAME,
+                )
+            )
+
+            print(f"Model downloaded successfully: {model_file_path}")
 
         with VOCAB_PATH.open("r", encoding="utf-8") as file:
             self.vocab: dict[str, int] = json.load(file)
@@ -37,7 +54,7 @@ class QuranModelService:
         self.space_id = self.vocab.get("|", 4)
 
         self.session = ort.InferenceSession(
-            str(MODEL_PATH),
+            str(model_file_path),
             providers=["CPUExecutionProvider"],
         )
 
