@@ -1,0 +1,15 @@
+.venv/
+.venv_backend/
+.venv_evaluation/
+__pycache__/
+*.py[cod]
+*.wav
+*.mp3
+*.pt
+*.ipynb
+evaluate_v5.py
+inspect_*.py
+test_*.py
+split_ayahs.py
+last_word_test.wav
+model_int8.onnx
